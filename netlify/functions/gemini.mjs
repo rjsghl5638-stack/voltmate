@@ -1,5 +1,6 @@
 // Netlify Function: Gemini API 키를 서버에서만 사용하도록 중계합니다.
 const MODEL = 'gemini-3-flash-preview';
+// Netlify AI Gateway가 켜져 있으면 GOOGLE_GEMINI_BASE_URL 이 자동 주입됩니다. 없으면 Google API를 직접 호출합니다.
 
 export default async (req) => {
   if (req.method !== 'POST') {
@@ -16,7 +17,7 @@ export default async (req) => {
     return Response.json({ error: 'Invalid JSON' }, { status: 400 });
   }
   const upstream = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
+    `${(Netlify.env.get('GOOGLE_GEMINI_BASE_URL') || 'https://generativelanguage.googleapis.com').replace(/\/$/, '')}/v1beta/models/${MODEL}:generateContent`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
