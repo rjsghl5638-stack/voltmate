@@ -1,0 +1,1599 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VoltMate — 전기 계산 & 안전 점검 도우미</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans KR & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            volt: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+              900: '#1e3a8a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    .tab-panel {
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    details > summary {
+      list-style: none;
+    }
+    details > summary::-webkit-details-marker {
+      display: none;
+    }
+    /* 인쇄 / PDF 저장 시 불필요한 UI 숨김 및 깔끔한 출력 */
+    @media print {
+      header, nav, .no-print, footer, #toast {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+        color: #111827 !important;
+      }
+      main {
+        max-width: 100% !important;
+        padding: 0 !important;
+      }
+      #tab-safety {
+        display: block !important;
+      }
+      .print-break-inside-avoid {
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 flex flex-col">
+
+  <!-- 상단 헤더 -->
+  <header class="bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30">
+    <div class="max-w-4xl mx-auto px-4 py-3 sm:py-4 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-xl font-bold tracking-tight leading-tight truncate">VoltMate — 전기 계산 &amp; 안전 점검 도우미</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400 truncate">현장 작업자와 일반 가정 누구나 쉽게 쓰는 전기·안전 사전 검토 도구</p>
+        </div>
+      </div>
+
+      <!-- 다크/라이트 모드 토글 -->
+      <button id="themeToggle" type="button" aria-label="테마 전환"
+        class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors shrink-0">
+        <svg id="sunIcon" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+        </svg>
+        <svg id="moonIcon" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- 메인 컨테이너 -->
+  <main class="flex-1 w-full max-w-4xl mx-auto px-4 py-5 sm:py-6">
+
+    <!-- 공통 면책 및 안전 안내 배너 -->
+    <div class="no-print mb-5 p-3.5 rounded-2xl bg-amber-50/90 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800/80 flex items-start gap-2.5">
+      <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" />
+      </svg>
+      <p class="text-xs sm:text-sm text-amber-900 dark:text-amber-200 leading-relaxed">
+        <strong>안내:</strong> 본 사이트의 계산 결과와 안전 체크리스트는 <strong>사전 확인 및 학습·참고용</strong>입니다. 실제 전기 공사나 활선/고위험 작업은 반드시 <strong>한국전기설비규정(KEC)</strong> 및 관련 법령을 따르고, 자격을 갖춘 전문가(전기공사기술자 등)가 수행해야 합니다.
+      </p>
+    </div>
+
+    <!-- 4개 메인 탭 내비게이션 -->
+    <nav aria-label="계산기 메뉴" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 bg-slate-200/75 dark:bg-slate-800/80 p-1.5 rounded-2xl mb-6">
+      <button type="button" data-tab="power"
+        class="tab-btn py-3 px-2 rounded-xl text-xs sm:text-sm font-semibold transition-all bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm">
+        ⚡ 전력·전류·전압
+      </button>
+      <button type="button" data-tab="bill"
+        class="tab-btn py-3 px-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
+        💡 가정용 전기요금
+      </button>
+      <button type="button" data-tab="wire"
+        class="tab-btn py-3 px-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
+        🔌 전선·차단기 가이드
+      </button>
+      <button type="button" data-tab="safety"
+        class="tab-btn py-3 px-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
+        🛡️ 단계별 안전 검토
+      </button>
+      <button type="button" data-tab="ai"
+        class="tab-btn col-span-2 sm:col-span-1 py-3 px-2 rounded-xl text-xs sm:text-sm font-semibold transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
+        🤖 AI 제품 검색·판별
+      </button>
+    </nav>
+
+    <!-- 초보자를 위한 전기 용어 쉽게 이해하기 (접기/펼치기) -->
+    <details class="no-print mb-6 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden group">
+      <summary class="px-5 py-3.5 cursor-pointer flex items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors">
+        <div class="flex items-center gap-2">
+          <span class="text-base">📘</span>
+          <span class="text-sm font-bold text-slate-800 dark:text-slate-100">초보자를 위한 전기 용어 쉽게 이해하기 (수도관 비유)</span>
+        </div>
+        <span class="text-xs font-semibold text-blue-600 dark:text-blue-400 group-open:hidden">펼쳐보기 ▼</span>
+        <span class="text-xs font-semibold text-blue-600 dark:text-blue-400 hidden group-open:inline">접기 ▲</span>
+      </summary>
+      <div class="px-5 pb-5 pt-2 border-t border-slate-100 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs leading-relaxed">
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+          <div class="font-bold text-blue-700 dark:text-blue-400 mb-1">전압 (V, 볼트)</div>
+          <p class="text-slate-600 dark:text-slate-300">전기를 밀어주는 힘(<strong>수압</strong>). 일반 가정은 <strong>220V</strong>, 공장·대형 동력은 주로 <strong>380V</strong>를 씁니다.</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+          <div class="font-bold text-blue-700 dark:text-blue-400 mb-1">전류 (A, 암페어)</div>
+          <p class="text-slate-600 dark:text-slate-300">전선에 흐르는 전기의 양(<strong>물의 유량</strong>). 값이 클수록 전선이 뜨거워져 굵은 전선과 큰 차단기가 필요합니다.</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+          <div class="font-bold text-blue-700 dark:text-blue-400 mb-1">전력 (W / kW)</div>
+          <p class="text-slate-600 dark:text-slate-300">실제로 일을 하는 힘(1kW = 1,000W). 전기요금과 가전제품 소비량을 볼 때 사용하는 기준입니다.</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+          <div class="font-bold text-blue-700 dark:text-blue-400 mb-1">저항 (Ω, 옴)</div>
+          <p class="text-slate-600 dark:text-slate-300">전기 흐름을 방해하는 정도(<strong>관의 좁은 정도</strong>). 저항이 작으면 전류가 많이 흐릅니다.</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+          <div class="font-bold text-emerald-700 dark:text-emerald-400 mb-1">전선 굵기 (SQ / mm²)</div>
+          <p class="text-slate-600 dark:text-slate-300">전선 속 구리심의 단면적(<strong>수도관 지름</strong>). 2.5SQ, 4.0SQ처럼 숫자가 클수록 더 많은 전류를 안전하게 흘립니다.</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+          <div class="font-bold text-emerald-700 dark:text-emerald-400 mb-1">차단기 (MCB / MCCB)</div>
+          <p class="text-slate-600 dark:text-slate-300">전기가 너무 많이 흐를 때(과부하·합선) 자동으로 전원을 끊어 화재를 막는 안전장치입니다.</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+          <div class="font-bold text-emerald-700 dark:text-emerald-400 mb-1">누전차단기 (ELCB/RCCB)</div>
+          <p class="text-slate-600 dark:text-slate-300">전기가 바깥으로 새어 나갈 때(감전 위험) 즉시 전원을 내려 사람을 보호하는 차단기입니다.</p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+          <div class="font-bold text-emerald-700 dark:text-emerald-400 mb-1">접지 (Grounding)</div>
+          <p class="text-slate-600 dark:text-slate-300">고장이나 누전 시 새는 전기를 땅으로 안전하게 흘려보내는 길(비상 배수로)입니다.</p>
+        </div>
+      </div>
+    </details>
+
+    <!-- ========================================================= -->
+    <!-- 탭 1: 전력 / 전류 / 전압 / 저항 계산기                      -->
+    <!-- ========================================================= -->
+    <section id="tab-power" class="tab-panel space-y-5">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-5">
+          <div>
+            <h2 class="text-lg font-bold">전력 · 전류 · 전압 · 저항 계산기</h2>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+              알고 있는 값 <span class="font-semibold text-blue-600 dark:text-blue-400">2가지 이상</span>을 입력하고 계산하기를 누르면 나머지를 자동으로 구합니다.
+            </p>
+          </div>
+
+          <!-- 단상 / 삼상 선택 -->
+          <div class="flex flex-col items-start sm:items-end gap-1.5">
+            <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
+              <button type="button" id="phaseSingleBtn" data-phase="1"
+                class="phase-btn px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white shadow-sm transition-all">
+                단상 (1Φ)
+              </button>
+              <button type="button" id="phaseThreeBtn" data-phase="3"
+                class="phase-btn px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 dark:text-slate-300 transition-all">
+                삼상 (3Φ)
+              </button>
+            </div>
+            <p id="phaseHelperText" class="text-[11px] text-slate-500 dark:text-slate-400">
+              단상(1Φ): 일반 가정, 사무실 콘센트·조명(220V)에 사용
+            </p>
+          </div>
+        </div>
+
+        <!-- 입력 그리드 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- 소비전력 (P) -->
+          <div class="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-xl border border-slate-200/80 dark:border-slate-700/80">
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="inputP" class="text-sm font-semibold text-slate-700 dark:text-slate-200">소비전력 (P)</label>
+              <select id="unitP" aria-label="전력 단위"
+                class="text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 rounded-lg px-2 py-1">
+                <option value="W">W (와트)</option>
+                <option value="kW" selected>kW (킬로와트)</option>
+              </select>
+            </div>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mb-2">제품 라벨에 적힌 전력 (1kW = 1,000W, 예: 인덕션 3.3kW)</p>
+            <input id="inputP" type="number" step="any" placeholder="예: 3.3"
+              class="w-full px-3.5 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-lg font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <!-- 전압 (V) -->
+          <div class="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-xl border border-slate-200/80 dark:border-slate-700/80">
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="inputV" class="text-sm font-semibold text-slate-700 dark:text-slate-200">전압 (V)</label>
+              <div class="flex gap-1">
+                <button type="button" data-preset-v="220" class="preset-v-btn text-xs px-2 py-1 rounded-md bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 hover:bg-blue-50 dark:hover:bg-slate-700 font-medium">220V 가정용</button>
+                <button type="button" data-preset-v="380" class="preset-v-btn text-xs px-2 py-1 rounded-md bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 hover:bg-blue-50 dark:hover:bg-slate-700 font-medium">380V 삼상</button>
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mb-2">일반 가정 콘센트는 220V, 공장/동력용은 주로 380V</p>
+            <input id="inputV" type="number" step="any" value="220" placeholder="예: 220"
+              class="w-full px-3.5 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-lg font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <!-- 전류 (I) -->
+          <div class="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-xl border border-slate-200/80 dark:border-slate-700/80">
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="inputI" class="text-sm font-semibold text-slate-700 dark:text-slate-200">전류 (I)</label>
+              <span class="text-xs font-medium text-slate-500 dark:text-slate-400">단위: A (암페어)</span>
+            </div>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mb-2">전선에 흐르는 전기의 양 — 값이 클수록 두꺼운 전선과 큰 차단기 필요</p>
+            <input id="inputI" type="number" step="any" placeholder="예: 15"
+              class="w-full px-3.5 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-lg font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <!-- 저항 (R) -->
+          <div class="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-xl border border-slate-200/80 dark:border-slate-700/80">
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="inputR" class="text-sm font-semibold text-slate-700 dark:text-slate-200">저항 (R)</label>
+              <span class="text-xs font-medium text-slate-500 dark:text-slate-400">단위: Ω (옴)</span>
+            </div>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mb-2">전기의 흐름을 방해하는 정도 (모르면 비워두고 계산하세요)</p>
+            <input id="inputR" type="number" step="any" placeholder="예: 14.6"
+              class="w-full px-3.5 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-lg font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <!-- 역률 설정 -->
+        <div class="mt-4 bg-slate-50 dark:bg-slate-800/50 p-4 rounded-xl border border-slate-200/80 dark:border-slate-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <label for="inputPF" class="text-sm font-semibold text-slate-700 dark:text-slate-200">역률 (cos θ)</label>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">전기를 얼마나 효율적으로 쓰는지 나타내는 값 (히터/조명은 1.0, 모터/에어컨은 보통 0.8~0.9)</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" data-pf="1.0" class="pf-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 hover:bg-blue-50 dark:hover:bg-slate-700">1.0 전열/조명</button>
+            <button type="button" data-pf="0.85" class="pf-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 hover:bg-blue-50 dark:hover:bg-slate-700">0.85 일반/모터</button>
+            <input id="inputPF" type="number" step="0.01" min="0.1" max="1.0" value="0.85"
+              class="w-20 px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-center font-bold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <!-- 액션 버튼 -->
+        <div class="grid grid-cols-3 gap-3 mt-5">
+          <button id="calcPowerBtn" type="button"
+            class="col-span-2 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-base shadow-sm transition-all">
+            계산하기
+          </button>
+          <button id="resetPowerBtn" type="button"
+            class="py-3.5 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold text-base transition-all">
+            초기화
+          </button>
+        </div>
+
+        <!-- 계산 결과 박스 -->
+        <div id="powerResultBox" class="hidden mt-6 p-5 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-blue-900 dark:text-blue-200">계산 결과</h3>
+            <button id="copyPowerBtn" type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-blue-200 dark:border-blue-700 text-xs font-semibold text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-slate-700 transition-colors">
+              복사하기
+            </button>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="bg-white dark:bg-slate-900 p-3 rounded-xl border border-blue-100 dark:border-slate-700">
+              <div class="text-xs text-slate-500 dark:text-slate-400">소비전력 (P)</div>
+              <div id="resP" class="text-lg font-bold text-slate-900 dark:text-white mt-0.5">-</div>
+              <div id="resPsub" class="text-xs text-slate-400">-</div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 p-3 rounded-xl border border-blue-100 dark:border-slate-700">
+              <div class="text-xs text-slate-500 dark:text-slate-400">전압 (V)</div>
+              <div id="resV" class="text-lg font-bold text-slate-900 dark:text-white mt-0.5">-</div>
+              <div id="resPhaseLabel" class="text-xs text-slate-400">단상 (1Φ)</div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 p-3 rounded-xl border border-blue-100 dark:border-slate-700">
+              <div class="text-xs text-slate-500 dark:text-slate-400">전류 (I)</div>
+              <div id="resI" class="text-lg font-bold text-blue-600 dark:text-blue-400 mt-0.5">-</div>
+              <div id="resPFLabel" class="text-xs text-slate-400">역률 0.85</div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 p-3 rounded-xl border border-blue-100 dark:border-slate-700">
+              <div class="text-xs text-slate-500 dark:text-slate-400">등가 저항 (R)</div>
+              <div id="resR" class="text-lg font-bold text-slate-900 dark:text-white mt-0.5">-</div>
+              <div class="text-xs text-slate-400">V / I 기준</div>
+            </div>
+          </div>
+          <!-- 쉬운 한 줄 해석 -->
+          <div id="powerInterpretation" class="mt-3 p-3 rounded-xl bg-white/80 dark:bg-slate-900/70 border border-blue-200/70 dark:border-blue-800/70 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100"></div>
+          <p id="powerFormulaNote" class="text-xs text-blue-800/80 dark:text-blue-300/80 mt-2"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 탭 2: 가정용 전기요금 간이 계산기 (다중 가전 합산 지원)      -->
+    <!-- ========================================================= -->
+    <section id="tab-bill" class="tab-panel hidden space-y-5">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 sm:p-6">
+        <div class="mb-5">
+          <h2 class="text-lg font-bold">가정용 전기요금 간이 계산기</h2>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            가전제품을 하나씩 추가해 <strong>월간 총 사용량(kWh)</strong>과 누진제를 반영한 대략적인 요금을 확인해 보세요.
+          </p>
+        </div>
+
+        <!-- 빠른 가전 프리셋 -->
+        <div class="mb-4">
+          <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 block mb-2">자주 쓰는 가전 빠른 선택 (누르면 아래 입력란에 자동 입력됩니다)</span>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-name="에어컨" data-watt="1500" data-hours="4" data-tip="인버터형은 설정 온도 도달 후 소비전력이 크게 줄어듭니다." class="app-preset-btn px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-slate-700 transition-colors">에어컨 (1500W)</button>
+            <button type="button" data-name="전기장판" data-watt="150" data-hours="8" data-tip="저온~중온 사용 시 실제 평균 전력은 더 낮을 수 있습니다." class="app-preset-btn px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-slate-700 transition-colors">전기장판 (150W)</button>
+            <button type="button" data-name="전자레인지" data-watt="1000" data-hours="0.3" data-tip="짧은 시간 사용하지만 순간 소비전력이 높아 단독 콘센트가 안전합니다." class="app-preset-btn px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-slate-700 transition-colors">전자레인지 (1000W)</button>
+            <button type="button" data-name="드라이기" data-watt="1800" data-hours="0.2" data-tip="욕실 등 습한 곳 사용 후 반드시 플러그를 뽑고 물기를 피하세요." class="app-preset-btn px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-slate-700 transition-colors">드라이기 (1800W)</button>
+            <button type="button" data-name="인덕션" data-watt="3300" data-hours="1" data-tip="고출력 제품은 일반 멀티탭 사용 금지, 전용 회로 확인이 필요합니다." class="app-preset-btn px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-slate-700 transition-colors">인덕션 (3300W)</button>
+            <button type="button" data-name="제습기" data-watt="300" data-hours="8" data-tip="배수통을 주기적으로 비우고 통풍이 잘되는 곳에 두세요." class="app-preset-btn px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-slate-700 transition-colors">제습기 (300W)</button>
+            <button type="button" data-name="컴퓨터" data-watt="350" data-hours="6" data-tip="모니터 포함 평균치이며, 고사양 게임 시 더 높아질 수 있습니다." class="app-preset-btn px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-slate-700 transition-colors">컴퓨터 (350W)</button>
+          </div>
+          <p id="appPresetTip" class="hidden mt-2 text-xs text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 px-3 py-2 rounded-lg border border-blue-200/70 dark:border-blue-800/70"></p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <div class="bg-slate-50 dark:bg-slate-800/50 p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-700/80">
+            <label for="billName" class="text-xs font-semibold text-slate-700 dark:text-slate-200 block mb-1">가전 이름</label>
+            <input id="billName" type="text" value="에어컨" placeholder="예: 에어컨"
+              class="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="bg-slate-50 dark:bg-slate-800/50 p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-700/80">
+            <label for="billWatt" class="text-xs font-semibold text-slate-700 dark:text-slate-200 block mb-1">소비전력 (W)</label>
+            <input id="billWatt" type="number" step="any" value="1500" placeholder="예: 1500"
+              class="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="bg-slate-50 dark:bg-slate-800/50 p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-700/80">
+            <label for="billHours" class="text-xs font-semibold text-slate-700 dark:text-slate-200 block mb-1">하루 사용시간 (h)</label>
+            <input id="billHours" type="number" step="any" value="4" min="0" max="24" placeholder="예: 4"
+              class="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="bg-slate-50 dark:bg-slate-800/50 p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-700/80">
+            <label for="billDays" class="text-xs font-semibold text-slate-700 dark:text-slate-200 block mb-1">월 사용일수 (일)</label>
+            <input id="billDays" type="number" step="1" value="30" min="1" max="31" placeholder="예: 30"
+              class="w-full px-3 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <!-- 버튼 -->
+        <div class="grid grid-cols-3 gap-3 mt-4">
+          <button id="addBillItemBtn" type="button"
+            class="col-span-2 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-sm sm:text-base shadow-sm transition-all">
+            + 목록에 추가하고 합산 계산
+          </button>
+          <button id="resetBillBtn" type="button"
+            class="py-3.5 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold text-sm sm:text-base transition-all">
+            전체 초기화
+          </button>
+        </div>
+
+        <!-- 추가된 가전 목록 -->
+        <div id="billListWrapper" class="hidden mt-5">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-bold text-slate-700 dark:text-slate-200">추가된 가전 목록</h3>
+            <span id="billItemCount" class="text-xs text-slate-500 dark:text-slate-400">0개</span>
+          </div>
+          <div id="billItemList" class="space-y-2"></div>
+        </div>
+
+        <!-- 총합 결과 박스 -->
+        <div id="billResultBox" class="hidden mt-5 p-5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-emerald-900 dark:text-emerald-200">월간 합산 예상 결과</h3>
+            <button id="copyBillBtn" type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-700 text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-slate-700 transition-colors">
+              복사하기
+            </button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-emerald-100 dark:border-slate-700">
+              <div class="text-xs text-slate-500 dark:text-slate-400">월간 총 예상 사용량</div>
+              <div id="resKwh" class="text-xl font-bold text-slate-900 dark:text-white mt-1">-</div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-emerald-100 dark:border-slate-700">
+              <div class="text-xs text-slate-500 dark:text-slate-400">적용 누진 구간(참고)</div>
+              <div id="resBillTier" class="text-xl font-bold text-slate-900 dark:text-white mt-1">-</div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-emerald-100 dark:border-slate-700">
+              <div class="text-xs text-slate-500 dark:text-slate-400">예상 전력량요금</div>
+              <div id="resBillCost" class="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">-</div>
+            </div>
+          </div>
+          <div class="mt-3 text-xs text-emerald-900/85 dark:text-emerald-200/85 bg-white/75 dark:bg-slate-900/60 p-3 rounded-xl leading-relaxed">
+            <strong>누진제 쉬운 설명:</strong> 가정용 전기는 많이 쓸수록 1kWh당 단가가 올라가는 구조입니다.<br />
+            · 1단계 (200kWh 이하): 약 120원/kWh &nbsp;|&nbsp; 2단계 (201~400kWh): 약 214.6원/kWh &nbsp;|&nbsp; 3단계 (400kWh 초과): 약 307.3원/kWh<br />
+            <span class="text-slate-500 dark:text-slate-400">※ 기본료, 기후환경요금, 연료비조정액, 부가세, 전력산업기반기금은 제외된 단순 추정치입니다.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 탭 3: 전선 굵기 및 차단기 용량 참고 가이드                 -->
+    <!-- ========================================================= -->
+    <section id="tab-wire" class="tab-panel hidden space-y-5">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 sm:p-6">
+        <div class="mb-4">
+          <h2 class="text-lg font-bold">전선 굵기 · 차단기 용량 참고 가이드</h2>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            전류(A)나 부하 용량(kW)을 입력하면 일반적인 <strong>PVC 절연 구리전선</strong> 기준 참고 규격을 안내합니다.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-xl border border-slate-200/80 dark:border-slate-700/80">
+            <label for="wireInputType" class="text-sm font-semibold text-slate-700 dark:text-slate-200 block mb-1">입력 기준</label>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mb-2">전류를 바로 알면 A, 제품 소비전력을 알면 kW를 선택하세요.</p>
+            <select id="wireInputType"
+              class="w-full px-3.5 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-sm sm:text-base font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="amp">전류 (A) 직접 입력</option>
+              <option value="kw1">단상 220V 부하 용량 (kW)</option>
+              <option value="kw3">삼상 380V 부하 용량 (kW)</option>
+            </select>
+          </div>
+          <div class="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-xl border border-slate-200/80 dark:border-slate-700/80">
+            <label for="wireValue" id="wireValueLabel" class="text-sm font-semibold text-slate-700 dark:text-slate-200 block mb-1">전류 값 (A)</label>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 mb-2">보통 차단기 여유율(약 1.25배)을 감안해 추천합니다.</p>
+            <input id="wireValue" type="number" step="any" placeholder="예: 20"
+              class="w-full px-3.5 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-lg font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3 mt-5">
+          <button id="calcWireBtn" type="button"
+            class="col-span-2 py-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-base shadow-sm transition-all">
+            권장 규격 확인
+          </button>
+          <button id="resetWireBtn" type="button"
+            class="py-3.5 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold text-base transition-all">
+            초기화
+          </button>
+        </div>
+
+        <!-- 결과 박스 -->
+        <div id="wireResultBox" class="hidden mt-6 p-5 rounded-2xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-blue-900 dark:text-blue-200">참고 권장 규격</h3>
+            <button id="copyWireBtn" type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-blue-200 dark:border-blue-700 text-xs font-semibold text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-slate-700 transition-colors">
+              복사하기
+            </button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-blue-100 dark:border-slate-700">
+              <div class="text-xs text-slate-500 dark:text-slate-400">산출 부하 전류</div>
+              <div id="resWireAmp" class="text-xl font-bold text-slate-900 dark:text-white mt-1">-</div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-blue-100 dark:border-slate-700">
+              <div class="text-xs text-slate-500 dark:text-slate-400">권장 차단기 용량</div>
+              <div id="resBreaker" class="text-xl font-bold text-blue-600 dark:text-blue-400 mt-1">-</div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-blue-100 dark:border-slate-700">
+              <div class="text-xs text-slate-500 dark:text-slate-400">권장 전선 굵기 (SQ)</div>
+              <div id="resCableSQ" class="text-xl font-bold text-blue-600 dark:text-blue-400 mt-1">-</div>
+            </div>
+          </div>
+          <p id="wireNote" class="text-xs text-slate-700 dark:text-slate-300 mt-3"></p>
+        </div>
+
+        <!-- 상세 참고표 -->
+        <div class="mt-6">
+          <h4 class="text-sm font-bold text-slate-700 dark:text-slate-300 mb-1">일반 저압 전선(PVC 절연 구리전선 기준) 참고표</h4>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mb-2">※ 실제 허용전류는 배선 방식(전선관/트레이/노출), 주위 온도, 다회로 포설, 전압강하에 따라 달라집니다.</p>
+          <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
+            <table class="w-full text-xs sm:text-sm text-left">
+              <thead class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                <tr>
+                  <th class="py-2.5 px-3 font-semibold">전선 굵기 (SQ/mm²)</th>
+                  <th class="py-2.5 px-3 font-semibold">참고 허용전류 범위</th>
+                  <th class="py-2.5 px-3 font-semibold">대표 차단기 (A)</th>
+                  <th class="py-2.5 px-3 font-semibold">주요 사용 예시</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                <tr><td class="py-2 px-3 font-semibold">1.5 SQ</td><td class="py-2 px-3">약 13 ~ 17 A</td><td class="py-2 px-3 font-medium">15A</td><td class="py-2 px-3 text-slate-500 dark:text-slate-400">전등·조명 회로</td></tr>
+                <tr><td class="py-2 px-3 font-semibold">2.5 SQ</td><td class="py-2 px-3">약 18 ~ 24 A</td><td class="py-2 px-3 font-medium">20A</td><td class="py-2 px-3 text-slate-500 dark:text-slate-400">일반 콘센트, 소형 가전</td></tr>
+                <tr><td class="py-2 px-3 font-semibold">4.0 SQ</td><td class="py-2 px-3">약 25 ~ 32 A</td><td class="py-2 px-3 font-medium">30A</td><td class="py-2 px-3 text-slate-500 dark:text-slate-400">에어컨, 인덕션 등 전용회로</td></tr>
+                <tr><td class="py-2 px-3 font-semibold">6.0 SQ</td><td class="py-2 px-3">약 32 ~ 41 A</td><td class="py-2 px-3 font-medium">40A</td><td class="py-2 px-3 text-slate-500 dark:text-slate-400">고용량 단독부하, 소형 분전반</td></tr>
+                <tr><td class="py-2 px-3 font-semibold">10 SQ</td><td class="py-2 px-3">약 44 ~ 57 A</td><td class="py-2 px-3 font-medium">50A</td><td class="py-2 px-3 text-slate-500 dark:text-slate-400">주택·상가 메인 간선</td></tr>
+                <tr><td class="py-2 px-3 font-semibold">16 SQ</td><td class="py-2 px-3">약 59 ~ 76 A</td><td class="py-2 px-3 font-medium">60~75A</td><td class="py-2 px-3 text-slate-500 dark:text-slate-400">중형 부하, 분전반 간선</td></tr>
+                <tr><td class="py-2 px-3 font-semibold">25 SQ</td><td class="py-2 px-3">약 78 ~ 101 A</td><td class="py-2 px-3 font-medium">100A</td><td class="py-2 px-3 text-slate-500 dark:text-slate-400">대형 분전반 메인 간선</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 탭 4: 단계별 안전성 검토 (KEC 및 안전규정 참고) [NEW]       -->
+    <!-- ========================================================= -->
+    <section id="tab-safety" class="tab-panel hidden space-y-5">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-lg font-bold">단계별 안전성 검토 (KEC · 안전규정 참고)</h2>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+              한국전기설비규정(KEC), 산업안전보건기준에 관한 규칙, 전기안전관리법의 기본 원칙을 바탕으로 한 사전 점검표입니다.
+            </p>
+          </div>
+        </div>
+
+        <!-- 진행률 바 -->
+        <div class="mb-5 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+          <div class="flex items-center justify-between text-xs sm:text-sm font-bold mb-2">
+            <span id="safetyStatusBadge" class="text-slate-700 dark:text-slate-200">상태: 미완료</span>
+            <span id="safetyProgressText" class="text-blue-600 dark:text-blue-400">0 / 15 항목 완료 (0%)</span>
+          </div>
+          <div class="w-full h-3 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+            <div id="safetyProgressBar" class="h-full bg-blue-600 transition-all duration-300 rounded-full" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <!-- 필터 버튼 -->
+        <div class="no-print flex flex-wrap items-center justify-between gap-2 mb-5">
+          <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
+            <button type="button" data-filter="all" class="safety-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white shadow-sm transition-all">전체</button>
+            <button type="button" data-filter="home" class="safety-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 transition-all">가정용 필수</button>
+            <button type="button" data-filter="field" class="safety-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 transition-all">현장 작업용</button>
+          </div>
+          <span class="text-[11px] text-slate-500 dark:text-slate-400">※ 각 항목을 누르면 체크되며, 단계 제목을 눌러 접고 펼칠 수 있습니다.</span>
+        </div>
+
+        <!-- 5단계 아코디언 컨테이너 -->
+        <div id="safetyStepsContainer" class="space-y-3"></div>
+
+        <!-- 결과 요약 및 액션 버튼 -->
+        <div class="no-print mt-6 flex flex-col sm:flex-row gap-2.5">
+          <button id="copySafetyBtn" type="button"
+            class="flex-1 py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-sm transition-colors">
+            점검 결과 요약 복사
+          </button>
+          <button id="printSafetyBtn" type="button"
+            class="flex-1 py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white font-bold text-sm shadow-sm transition-colors">
+            인쇄 / PDF 저장
+          </button>
+          <button id="resetSafetyBtn" type="button"
+            class="py-3 px-4 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold text-sm transition-colors">
+            체크 초기화
+          </button>
+        </div>
+
+        <p class="mt-4 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed text-center">
+          ※ 모든 항목을 체크했더라도 이는 <strong>사전 검토 완료</strong>를 의미하며, 실제 활선 작업·분전반 시공·절연저항 측정 등 법정/전문 작업은 반드시 유자격자가 수행해야 합니다.
+        </p>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 탭 5: AI 제품·모델 검색 & 자동 판별/산정 [NEW]             -->
+    <!-- ========================================================= -->
+    <section id="tab-ai" class="tab-panel hidden space-y-5">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 p-5 sm:p-6">
+        <div class="mb-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-lg font-bold">AI 제품·모델 검색 &amp; 자동 판별/산정</h2>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">AI Smart Lookup</span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+            제품명, 품명, 모델명, 일련번호 또는 간단한 사양을 입력하면 AI가 추정 소비전력, 정격전압, 예상 전류, 권장 전선·차단기 및 KEC 안전 팁을 자동으로 판별해 드립니다.
+          </p>
+        </div>
+
+        <!-- 검색 입력 폼 -->
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <input id="aiSearchInput" type="text"
+            placeholder="예: 삼성 무풍 에어컨 18평, LG 트롬 건조기 16kg, 누전차단기 ELB 30A"
+            class="flex-1 px-4 py-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-sm sm:text-base font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <button id="aiSearchBtn" type="button"
+            class="px-5 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-bold text-sm sm:text-base shadow-sm transition-all shrink-0 inline-flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+            </svg>
+            <span>AI 검색 · 판별</span>
+          </button>
+        </div>
+
+        <!-- 빠른 예시 칩 -->
+        <div class="mt-4">
+          <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 block mb-2">빠른 예시 (클릭하면 바로 검색됩니다)</span>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-ai-query="스탠드 에어컨 18평" class="ai-example-chip px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-slate-700 transition-colors">스탠드 에어컨 18평</button>
+            <button type="button" data-ai-query="드럼세탁기 건조기" class="ai-example-chip px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-slate-700 transition-colors">드럼세탁기 건조기</button>
+            <button type="button" data-ai-query="업소용 냉동고" class="ai-example-chip px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-slate-700 transition-colors">업소용 냉동고</button>
+            <button type="button" data-ai-query="인덕션 3구" class="ai-example-chip px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-slate-700 transition-colors">인덕션 3구</button>
+            <button type="button" data-ai-query="누전차단기 ELB 30A" class="ai-example-chip px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-slate-700 transition-colors">누전차단기 ELB 30A</button>
+            <button type="button" data-ai-query="전선 2.5SQ" class="ai-example-chip px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-slate-700 transition-colors">전선 2.5SQ</button>
+          </div>
+        </div>
+
+        <!-- 최근 검색 이력 -->
+        <div id="aiHistoryWrapper" class="hidden mt-4 pt-3 border-t border-slate-100 dark:border-slate-800">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">최근 검색 이력 (최대 5개)</span>
+            <button id="clearAiHistoryBtn" type="button" class="text-[11px] font-semibold text-slate-400 hover:text-rose-500 transition-colors">이력 지우기</button>
+          </div>
+          <div id="aiHistoryList" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- 로딩 상태 -->
+        <div id="aiLoadingBox" class="hidden mt-6 p-6 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800 flex flex-col items-center justify-center gap-3 text-center">
+          <div class="w-9 h-9 border-4 border-indigo-200 dark:border-indigo-800 border-t-indigo-600 dark:border-t-indigo-400 rounded-full animate-spin"></div>
+          <p class="text-sm font-bold text-indigo-900 dark:text-indigo-200">AI가 제품 사양과 전기 안전 기준을 분석 중입니다...</p>
+          <p class="text-xs text-indigo-700/80 dark:text-indigo-300/80">잠시만 기다려 주세요 (보통 3~6초 소요)</p>
+        </div>
+
+        <!-- 오류 상태 -->
+        <div id="aiErrorBox" class="hidden mt-6 p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/35 border border-rose-200 dark:border-rose-800">
+          <p id="aiErrorMsg" class="text-xs sm:text-sm font-semibold text-rose-800 dark:text-rose-200"></p>
+          <button id="aiRetryBtn" type="button" class="mt-2.5 px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-colors">다시 시도</button>
+        </div>
+
+        <!-- AI 판별 결과 카드 -->
+        <div id="aiResultContainer" class="hidden mt-6 space-y-4">
+          <!-- a) 제품/품목 요약 -->
+          <div class="p-5 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2 mb-3">
+              <div>
+                <div class="flex flex-wrap items-center gap-2 mb-1">
+                  <span id="aiResCategory" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-900/70 dark:text-indigo-300">-</span>
+                  <span id="aiResConfidence" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300">-</span>
+                </div>
+                <h3 id="aiResName" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">-</h3>
+              </div>
+              <span id="aiResMultitapBadge" class="text-xs font-bold px-3 py-1 rounded-xl shrink-0">-</span>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="bg-white dark:bg-slate-900 p-3 rounded-xl border border-indigo-100 dark:border-slate-700">
+                <div class="text-xs text-slate-500 dark:text-slate-400">추정 소비전력</div>
+                <div id="aiResWatt" class="text-lg font-bold text-slate-900 dark:text-white mt-0.5">-</div>
+                <div id="aiResKw" class="text-xs text-slate-400">-</div>
+              </div>
+              <div class="bg-white dark:bg-slate-900 p-3 rounded-xl border border-indigo-100 dark:border-slate-700">
+                <div class="text-xs text-slate-500 dark:text-slate-400">정격 전압 · 상수</div>
+                <div id="aiResVoltage" class="text-lg font-bold text-slate-900 dark:text-white mt-0.5">-</div>
+                <div id="aiResPhase" class="text-xs text-slate-400">-</div>
+              </div>
+              <div class="bg-white dark:bg-slate-900 p-3 rounded-xl border border-indigo-100 dark:border-slate-700">
+                <div class="text-xs text-slate-500 dark:text-slate-400">예상 전류 (I)</div>
+                <div id="aiResAmp" class="text-lg font-bold text-indigo-600 dark:text-indigo-400 mt-0.5">-</div>
+                <div id="aiResPF" class="text-xs text-slate-400">역률 -</div>
+              </div>
+              <div class="bg-white dark:bg-slate-900 p-3 rounded-xl border border-indigo-100 dark:border-slate-700">
+                <div class="text-xs text-slate-500 dark:text-slate-400">일일 기본 사용(추정)</div>
+                <div id="aiResHours" class="text-lg font-bold text-slate-900 dark:text-white mt-0.5">-</div>
+                <div class="text-xs text-slate-400">전기요금 연동 기준</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- b) 전기 설비 · 안전 산정 -->
+          <div class="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+            <h4 class="text-sm font-bold text-slate-800 dark:text-slate-100 mb-3">전기 설비 · 안전 산정 (참고)</h4>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs sm:text-sm">
+              <div class="bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                <span class="text-xs text-slate-500 dark:text-slate-400 block">권장 전선 굵기 (SQ)</span>
+                <span id="aiResWireSQ" class="font-bold text-blue-600 dark:text-blue-400 text-base mt-0.5 block">-</span>
+              </div>
+              <div class="bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                <span class="text-xs text-slate-500 dark:text-slate-400 block">권장 차단기 용량/종류</span>
+                <span id="aiResBreaker" class="font-bold text-blue-600 dark:text-blue-400 text-base mt-0.5 block">-</span>
+              </div>
+              <div class="bg-white dark:bg-slate-900 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                <span class="text-xs text-slate-500 dark:text-slate-400 block">접지 / 누전차단기 필요 여부</span>
+                <span id="aiResGroundELCB" class="font-bold text-slate-800 dark:text-slate-100 mt-0.5 block">-</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- c) 핵심 안전 주의사항 & KEC/실무 팁 -->
+          <div class="p-4 sm:p-5 rounded-2xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
+            <h4 class="text-sm font-bold text-amber-900 dark:text-amber-200 mb-1.5">핵심 안전 주의사항 &amp; KEC 실무 팁</h4>
+            <p id="aiResTips" class="text-xs sm:text-sm text-amber-900/90 dark:text-amber-100/90 leading-relaxed whitespace-pre-line"></p>
+          </div>
+
+          <!-- d) 원클릭 연동 버튼 3종 -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <button id="aiSendToPowerBtn" type="button"
+              class="py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm shadow-sm transition-colors">
+              ⚡ 전력 계산기로 보내기
+            </button>
+            <button id="aiSendToBillBtn" type="button"
+              class="py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-sm transition-colors">
+              💡 전기요금 목록에 추가
+            </button>
+            <button id="aiSendToWireBtn" type="button"
+              class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white font-bold text-xs sm:text-sm shadow-sm transition-colors">
+              🔌 전선·차단기 가이드로 보내기
+            </button>
+          </div>
+        </div>
+
+        <p class="mt-5 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed text-center">
+          ※ 일련번호/모델명 기반 AI 추정치는 참고용이며, 실제 설치·작업 전 반드시 <strong>제품 명판(정격 라벨)</strong>과 제조사 사양서를 확인하세요.
+        </p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 토스트 알림 -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-medium shadow-lg opacity-0 pointer-events-none transition-opacity duration-200">
+    알림 메시지
+  </div>
+
+  <!-- 푸터 -->
+  <footer class="py-5 text-center text-xs text-slate-500 dark:text-slate-400 border-t border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50">
+    © 2026 VoltMate — 전기 계산 &amp; 안전 점검 도우미 · 참고용 도구이며 실제 시공 및 안전 확인은 전문가의 검토가 필요합니다.
+  </footer>
+
+  <script>
+    (function () {
+      // ===== 공통 유틸리티 =====
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+
+      function showToast(message) {
+        toastEl.textContent = message;
+        toastEl.classList.remove('opacity-0');
+        toastEl.classList.add('opacity-100');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastEl.classList.remove('opacity-100');
+          toastEl.classList.add('opacity-0');
+        }, 2400);
+      }
+
+      function copyText(text) {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand('copy');
+          showToast('클립보드에 복사되었습니다.');
+        } catch (err) {
+          showToast('복사에 실패했습니다. 직접 선택해 복사해주세요.');
+        }
+        document.body.removeChild(textarea);
+      }
+
+      function fmt(num, digits = 2) {
+        if (!Number.isFinite(num)) return '-';
+        return Number(num.toFixed(digits)).toLocaleString('ko-KR');
+      }
+
+      // ===== 다크/라이트 모드 =====
+      const themeToggle = document.getElementById('themeToggle');
+      const rootHtml = document.documentElement;
+      if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        rootHtml.classList.add('dark');
+      }
+      themeToggle.addEventListener('click', () => {
+        rootHtml.classList.toggle('dark');
+      });
+
+      // ===== 탭 전환 =====
+      const tabBtns = document.querySelectorAll('.tab-btn');
+      const tabPanels = document.querySelectorAll('.tab-panel');
+      tabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.tab;
+          tabBtns.forEach((b) => {
+            b.classList.remove('bg-white', 'dark:bg-slate-900', 'text-blue-600', 'dark:text-blue-400', 'shadow-sm');
+            b.classList.add('text-slate-600', 'dark:text-slate-300');
+          });
+          btn.classList.add('bg-white', 'dark:bg-slate-900', 'text-blue-600', 'dark:text-blue-400', 'shadow-sm');
+          btn.classList.remove('text-slate-600', 'dark:text-slate-300');
+
+          tabPanels.forEach((panel) => {
+            panel.classList.toggle('hidden', panel.id !== `tab-${target}`);
+          });
+        });
+      });
+
+      // =========================================================
+      // 1. 전력 / 전류 / 전압 / 저항 계산기 로직
+      // =========================================================
+      let currentPhase = 1;
+      let lastPowerCopyText = '';
+
+      const phaseBtns = document.querySelectorAll('.phase-btn');
+      const phaseHelperText = document.getElementById('phaseHelperText');
+      const inputV = document.getElementById('inputV');
+      const inputP = document.getElementById('inputP');
+      const unitP = document.getElementById('unitP');
+      const inputI = document.getElementById('inputI');
+      const inputR = document.getElementById('inputR');
+      const inputPF = document.getElementById('inputPF');
+
+      phaseBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentPhase = Number(btn.dataset.phase);
+          phaseBtns.forEach((b) => {
+            b.classList.remove('bg-blue-600', 'text-white', 'shadow-sm');
+            b.classList.add('text-slate-600', 'dark:text-slate-300');
+          });
+          btn.classList.add('bg-blue-600', 'text-white', 'shadow-sm');
+          btn.classList.remove('text-slate-600', 'dark:text-slate-300');
+
+          if (currentPhase === 1) {
+            phaseHelperText.textContent = '단상(1Φ): 일반 가정, 사무실 콘센트·조명(220V)에 사용';
+            if (inputV.value === '380') inputV.value = '220';
+          } else {
+            phaseHelperText.textContent = '삼상(3Φ): 공장 모터, 대형 에어컨, 상가 동력(380V)에 사용';
+            if (inputV.value === '220') inputV.value = '380';
+          }
+        });
+      });
+
+      document.querySelectorAll('.preset-v-btn').forEach((btn) => {
+        btn.addEventListener('click', () => { inputV.value = btn.dataset.presetV; });
+      });
+
+      document.querySelectorAll('.pf-btn').forEach((btn) => {
+        btn.addEventListener('click', () => { inputPF.value = btn.dataset.pf; });
+      });
+
+      document.getElementById('calcPowerBtn').addEventListener('click', () => {
+        const pf = parseFloat(inputPF.value);
+        if (!Number.isFinite(pf) || pf <= 0 || pf > 1) {
+          showToast('역률(cos θ)은 0.1 ~ 1.0 사이로 입력해주세요.');
+          return;
+        }
+
+        const rawP = parseFloat(inputP.value);
+        const P_W = Number.isFinite(rawP) ? (unitP.value === 'kW' ? rawP * 1000 : rawP) : NaN;
+        const V = parseFloat(inputV.value);
+        const I = parseFloat(inputI.value);
+        const R = parseFloat(inputR.value);
+
+        const hasP = Number.isFinite(P_W) && P_W > 0;
+        const hasV = Number.isFinite(V) && V > 0;
+        const hasI = Number.isFinite(I) && I > 0;
+        const hasR = Number.isFinite(R) && R > 0;
+
+        if ([hasP, hasV, hasI, hasR].filter(Boolean).length < 2) {
+          showToast('전력, 전압, 전류, 저항 중 최소 2가지 값을 입력해주세요.');
+          return;
+        }
+
+        const k = currentPhase === 3 ? Math.sqrt(3) : 1;
+        let outP = P_W, outV = V, outI = I, outR = R;
+
+        if (hasP && hasV) { outI = outP / (k * outV * pf); outR = outV / outI; }
+        else if (hasP && hasI) { outV = outP / (k * outI * pf); outR = outV / outI; }
+        else if (hasV && hasI) { outP = k * outV * outI * pf; outR = outV / outI; }
+        else if (hasV && hasR) { outI = outV / outR; outP = k * outV * outI * pf; }
+        else if (hasI && hasR) { outV = outI * outR; outP = k * outV * outI * pf; }
+        else if (hasP && hasR) { outI = Math.sqrt(outP / (k * outR * pf)); outV = outI * outR; }
+
+        document.getElementById('resP').textContent = `${fmt(outP / 1000, 2)} kW`;
+        document.getElementById('resPsub').textContent = `${fmt(outP, 1)} W`;
+        document.getElementById('resV').textContent = `${fmt(outV, 1)} V`;
+        document.getElementById('resI').textContent = `${fmt(outI, 2)} A`;
+        document.getElementById('resR').textContent = `${fmt(outR, 2)} Ω`;
+        document.getElementById('resPhaseLabel').textContent = currentPhase === 3 ? '삼상 (3Φ)' : '단상 (1Φ)';
+        document.getElementById('resPFLabel').textContent = `역률 ${pf}`;
+
+        let interp = '';
+        if (outI <= 10) interp = '💡 해석: 일반 가정용 콘센트나 멀티탭에서 무리 없이 쓸 수 있는 비교적 낮은 전류 수준입니다.';
+        else if (outI <= 15) interp = '⚠️ 해석: 일반 15A 멀티탭 한계에 가까워지고 있습니다. 다른 고출력 제품과 함께 꽂지 마세요.';
+        else if (outI <= 20) interp = '⚠️ 해석: 일반 15A 멀티탭 한계를 넘을 수 있습니다. 벽 콘센트 단독 사용 또는 20A 전용 회로를 확인하세요.';
+        else interp = '🚨 해석: 큰 전류가 흐르는 고부하입니다. 반드시 적정 굵기의 전선(SQ)과 전용 차단기를 전문가와 함께 확인하세요.';
+
+        document.getElementById('powerInterpretation').textContent = interp;
+        document.getElementById('powerFormulaNote').textContent =
+          currentPhase === 3
+            ? '적용 공식: P = √3 × V × I × cos θ (삼상 선간전압 기준)'
+            : '적용 공식: P = V × I × cos θ (단상 기준)';
+
+        lastPowerCopyText = `[전력·전류 계산 결과 - ${currentPhase === 3 ? '삼상' : '단상'}, 역률 ${pf}]\n전력(P): ${fmt(outP / 1000, 2)} kW (${fmt(outP, 1)} W)\n전압(V): ${fmt(outV, 1)} V\n전류(I): ${fmt(outI, 2)} A\n등가저항(R): ${fmt(outR, 2)} Ω\n${interp}`;
+        document.getElementById('powerResultBox').classList.remove('hidden');
+      });
+
+      document.getElementById('resetPowerBtn').addEventListener('click', () => {
+        inputP.value = '';
+        inputI.value = '';
+        inputR.value = '';
+        inputV.value = currentPhase === 3 ? '380' : '220';
+        inputPF.value = '0.85';
+        document.getElementById('powerResultBox').classList.add('hidden');
+      });
+
+      document.getElementById('copyPowerBtn').addEventListener('click', () => {
+        if (lastPowerCopyText) copyText(lastPowerCopyText);
+      });
+
+      // =========================================================
+      // 2. 가정용 전기요금 간이 계산기 (다중 가전 합산)
+      // =========================================================
+      let billItems = [];
+      let lastBillCopyText = '';
+
+      const billName = document.getElementById('billName');
+      const billWatt = document.getElementById('billWatt');
+      const billHours = document.getElementById('billHours');
+      const billDays = document.getElementById('billDays');
+      const appPresetTip = document.getElementById('appPresetTip');
+      const billListWrapper = document.getElementById('billListWrapper');
+      const billItemList = document.getElementById('billItemList');
+      const billItemCount = document.getElementById('billItemCount');
+      const billResultBox = document.getElementById('billResultBox');
+
+      document.querySelectorAll('.app-preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          billName.value = btn.dataset.name;
+          billWatt.value = btn.dataset.watt;
+          billHours.value = btn.dataset.hours;
+          if (btn.dataset.tip) {
+            appPresetTip.textContent = `💡 ${btn.dataset.name} 팁: ${btn.dataset.tip}`;
+            appPresetTip.classList.remove('hidden');
+          }
+        });
+      });
+
+      function renderBillSummary() {
+        billItemCount.textContent = `${billItems.length}개`;
+        if (billItems.length === 0) {
+          billListWrapper.classList.add('hidden');
+          billResultBox.classList.add('hidden');
+          return;
+        }
+
+        billListWrapper.classList.remove('hidden');
+        billResultBox.classList.remove('hidden');
+
+        billItemList.innerHTML = billItems.map((item, idx) => `
+          <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm">
+            <div>
+              <span class="font-bold text-slate-800 dark:text-slate-100">${item.name}</span>
+              <span class="text-slate-500 dark:text-slate-400 ml-1.5">${item.watt}W × ${item.hours}h × ${item.days}일</span>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              <span class="font-semibold text-blue-600 dark:text-blue-400">${fmt(item.kwh, 1)} kWh</span>
+              <button type="button" data-remove-idx="${idx}" class="remove-bill-btn text-rose-500 hover:text-rose-700 font-bold px-2 py-0.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40">삭제</button>
+            </div>
+          </div>
+        `).join('');
+
+        billItemList.querySelectorAll('.remove-bill-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            billItems.splice(Number(btn.dataset.removeIdx), 1);
+            renderBillSummary();
+          });
+        });
+
+        const totalKwh = billItems.reduce((sum, it) => sum + it.kwh, 0);
+        let cost = 0;
+        let tier = '1단계 (저사용)';
+        if (totalKwh <= 200) {
+          cost = totalKwh * 120.0;
+          tier = '1단계 (200kWh 이하)';
+        } else if (totalKwh <= 400) {
+          cost = (200 * 120.0) + ((totalKwh - 200) * 214.6);
+          tier = '2단계 (201~400kWh)';
+        } else {
+          cost = (200 * 120.0) + (200 * 214.6) + ((totalKwh - 400) * 307.3);
+          tier = '3단계 (400kWh 초과)';
+        }
+
+        document.getElementById('resKwh').textContent = `${fmt(totalKwh, 1)} kWh`;
+        document.getElementById('resBillTier').textContent = tier;
+        document.getElementById('resBillCost').textContent = `약 ${Math.round(cost).toLocaleString('ko-KR')} 원`;
+
+        const lines = billItems.map((it) => `- ${it.name}: ${it.watt}W × ${it.hours}h × ${it.days}일 = ${fmt(it.kwh, 1)} kWh`).join('\n');
+        lastBillCopyText = `[가정용 전기요금 간이 합산 결과]\n${lines}\n총 예상 사용량: ${fmt(totalKwh, 1)} kWh (${tier})\n예상 전력량요금: 약 ${Math.round(cost).toLocaleString('ko-KR')}원 (기본료/부가세 별도)`;
+      }
+
+      document.getElementById('addBillItemBtn').addEventListener('click', () => {
+        const name = billName.value.trim() || '가전제품';
+        const watt = parseFloat(billWatt.value);
+        const hours = parseFloat(billHours.value);
+        const days = parseFloat(billDays.value);
+
+        if (!Number.isFinite(watt) || watt <= 0 || !Number.isFinite(hours) || hours < 0 || !Number.isFinite(days) || days <= 0) {
+          showToast('소비전력, 사용 시간, 사용 일수를 올바르게 입력해주세요.');
+          return;
+        }
+
+        const kwh = (watt * hours * days) / 1000;
+        billItems.push({ name, watt, hours, days, kwh });
+        renderBillSummary();
+        showToast(`'${name}' 항목이 목록에 추가되었습니다.`);
+      });
+
+      document.getElementById('resetBillBtn').addEventListener('click', () => {
+        billItems = [];
+        renderBillSummary();
+        appPresetTip.classList.add('hidden');
+      });
+
+      document.getElementById('copyBillBtn').addEventListener('click', () => {
+        if (lastBillCopyText) copyText(lastBillCopyText);
+      });
+
+      // =========================================================
+      // 3. 전선 굵기 및 차단기 용량 참고 가이드 로직
+      // =========================================================
+      let lastWireCopyText = '';
+      const wireInputType = document.getElementById('wireInputType');
+      const wireValueLabel = document.getElementById('wireValueLabel');
+      const wireValue = document.getElementById('wireValue');
+
+      wireInputType.addEventListener('change', () => {
+        if (wireInputType.value === 'amp') {
+          wireValueLabel.textContent = '전류 값 (A)';
+          wireValue.placeholder = '예: 20';
+        } else {
+          wireValueLabel.textContent = '부하 용량 (kW)';
+          wireValue.placeholder = '예: 3.5';
+        }
+      });
+
+      function recommendSpec(amp) {
+        const designAmp = amp * 1.25;
+        if (designAmp <= 15) return { breaker: '15A', cable: '1.5 ~ 2.5 SQ', note: '일반 전등·조명 회로 등에 주로 쓰이는 규격입니다.' };
+        if (designAmp <= 20) return { breaker: '20A', cable: '2.5 SQ', note: '가정용 일반 콘센트 및 소형 단독 회로 기준입니다.' };
+        if (designAmp <= 30) return { breaker: '30A', cable: '4.0 SQ', note: '에어컨, 인덕션 등 중형 전용 회로 기준입니다.' };
+        if (designAmp <= 40) return { breaker: '40A', cable: '6.0 SQ', note: '고용량 단독 부하 또는 소형 분전반 기준입니다.' };
+        if (designAmp <= 50) return { breaker: '50A', cable: '10 SQ', note: '소형 메인 차단기 및 분전반 간선 참고 규격입니다.' };
+        if (designAmp <= 60) return { breaker: '60A', cable: '16 SQ', note: '상가/현장 분전반 간선 참고 규격입니다.' };
+        if (designAmp <= 75) return { breaker: '75A', cable: '16 ~ 25 SQ', note: '배선 길이 및 전압강하를 반드시 함께 검토하세요.' };
+        if (designAmp <= 100) return { breaker: '100A', cable: '25 ~ 35 SQ', note: '100A급 메인 간선은 포설 조건에 따른 전문가 설계가 필수입니다.' };
+        return { breaker: '100A 초과', cable: '전문가 설계 필요', note: '대용량 부하로 차단기 정격 및 케이블 허용전류를 반드시 전문 기술자와 검토하세요.' };
+      }
+
+      document.getElementById('calcWireBtn').addEventListener('click', () => {
+        const val = parseFloat(wireValue.value);
+        if (!Number.isFinite(val) || val <= 0) {
+          showToast('올바른 수치를 입력해주세요.');
+          return;
+        }
+        const type = wireInputType.value;
+        let amp = val;
+        if (type === 'kw1') amp = (val * 1000) / (220 * 0.85);
+        else if (type === 'kw3') amp = (val * 1000) / (Math.sqrt(3) * 380 * 0.85);
+
+        const spec = recommendSpec(amp);
+        document.getElementById('resWireAmp').textContent = `${fmt(amp, 1)} A`;
+        document.getElementById('resBreaker').textContent = spec.breaker;
+        document.getElementById('resCableSQ').textContent = spec.cable;
+        document.getElementById('wireNote').textContent = `※ 참고: ${spec.note} (부하 전류 약 1.25배 여유율, 역률 0.85 기준)`;
+
+        lastWireCopyText = `[전선·차단기 참고 가이드]\n산출 부하 전류: ${fmt(amp, 1)} A\n권장 차단기: ${spec.breaker}\n권장 전선 굵기: ${spec.cable}\n※ 배선 방식·온도·KEC 기준에 따라 전문가 확인 필요`;
+        document.getElementById('wireResultBox').classList.remove('hidden');
+      });
+
+      document.getElementById('resetWireBtn').addEventListener('click', () => {
+        wireValue.value = '';
+        document.getElementById('wireResultBox').classList.add('hidden');
+      });
+
+      document.getElementById('copyWireBtn').addEventListener('click', () => {
+        if (lastWireCopyText) copyText(lastWireCopyText);
+      });
+
+      // =========================================================
+      // 4. 단계별 안전성 검토 (KEC · 안전규정 참고) 로직
+      // =========================================================
+      const safetySteps = [
+        {
+          id: 'step1',
+          title: '1단계: 작업 환경 및 기본 안전 (정전·보호구)',
+          ref: '산업안전보건기준에 관한 규칙 · 정전작업 기본 원칙',
+          items: [
+            { id: 's1_1', tag: '공통', title: '전원 차단 및 재투입 방지(LOTO)', reason: '작업 중 다른 사람이 스위치를 올려 감전되는 사고를 막습니다.' },
+            { id: 's1_2', tag: '현장', title: '검전기로 무전압 상태 직접 확인', reason: '차단기를 내려도 오배선이나 역전압으로 전기가 남아 있을 수 있습니다.' },
+            { id: 's1_3', tag: '현장', title: '절연장갑·안전모 등 개인보호구(PPE) 착용', reason: '예상치 못한 아크(불꽃)나 접촉 사고 시 신체를 보호합니다.' },
+            { id: 's1_4', tag: '공통', title: '작업 주변 습기·물기 및 인화성 물질 제거', reason: '물은 전기를 잘 통하게 해 감전 위험을 크게 높이고 화재 원인이 됩니다.' },
+          ]
+        },
+        {
+          id: 'step2',
+          title: '2단계: 차단기 및 과부하 보호',
+          ref: 'KEC 배선보호 원칙 (과전류·누전 보호)',
+          items: [
+            { id: 's2_1', tag: '공통', title: '부하 전류에 맞는 정격 차단기(A) 선정', reason: '차단기가 너무 크면 과열되어도 끊어지지 않아 화재 위험이 생깁니다.' },
+            { id: 's2_2', tag: '가정', title: '누전차단기(ELCB/RCCB) 설치 및 테스트 버튼 점검', reason: '전기가 샐 때 즉시 차단해 인명 감전을 예방하는 핵심 장치입니다.' },
+            { id: 's2_3', tag: '가정', title: '문어발식 멀티탭 및 고출력 가전 동시 사용 방지', reason: '멀티탭 허용 용량(보통 15A/3,000W 내외)을 넘기면 플러그가 녹거나 불이 납니다.' },
+          ]
+        },
+        {
+          id: 'step3',
+          title: '3단계: 전선 규격 및 배선 상태',
+          ref: 'KEC 배선설비 원칙',
+          items: [
+            { id: 's3_1', tag: '공통', title: '전류 및 배선 방식에 적합한 전선 굵기(SQ) 확인', reason: '전선이 가늘면 저항으로 인해 열이 많이 나고 피복이 손상됩니다.' },
+            { id: 's3_2', tag: '공통', title: '전선 피복 손상·꺾임·노후·열화 여부 확인', reason: '벗겨진 전선은 합선(단락)과 감전 사고의 직접적인 원인입니다.' },
+            { id: 's3_3', tag: '현장', title: '단자 접속부 조임 상태 및 절연 처리 확인', reason: '접속이 헐거우면 접촉 저항으로 스파크와 이상 발열이 발생합니다.' },
+          ]
+        },
+        {
+          id: 'step4',
+          title: '4단계: 접지 및 감전 방지',
+          ref: 'KEC 접지시스템 원칙',
+          items: [
+            { id: 's4_1', tag: '공통', title: '금속 외함·가전제품의 접지 연결 상태 확인', reason: '누전 시 사람이 만져도 전류가 땅으로 먼저 흘러 감전을 줄입니다.' },
+            { id: 's4_2', tag: '현장', title: '접지선 단선·접촉불량·연속성 점검', reason: '접지선이 끊겨 있으면 접지 설비가 있어도 보호 기능을 못합니다.' },
+            { id: 's4_3', tag: '가정', title: '욕실·주방·옥외 등 습한 장소의 감전 보호 확인', reason: '물기가 많은 장소는 방수 콘센트·누전차단기 등 이중 보호가 중요합니다.' },
+          ]
+        },
+        {
+          id: 'step5',
+          title: '5단계: 시운전 및 최종 확인',
+          ref: '전기안전관리법 · 준공 및 점검 원칙',
+          items: [
+            { id: 's5_1', tag: '공통', title: '전원 투입 전 주변 공구·금속 이물질 정리', reason: '남아 있는 공구나 나사가 충전부에 닿으면 큰 합선 사고가 납니다.' },
+            { id: 's5_2', tag: '현장', title: '절연저항 측정 여부 확인 (전문가 항목)', reason: '전선 피복 내부의 미세한 누전 가능성을 계측기로 미리 확인합니다.' },
+            { id: 's5_3', tag: '공통', title: '차단기 투입 후 이상 발열·소음·탄 냄새 확인', reason: '초기 통전 시 이상 징후를 바로 발견하면 대형 사고를 막을 수 있습니다.' },
+          ]
+        }
+      ];
+
+      const checkedState = {};
+      let currentSafetyFilter = 'all';
+
+      const safetyStepsContainer = document.getElementById('safetyStepsContainer');
+      const safetyProgressBar = document.getElementById('safetyProgressBar');
+      const safetyProgressText = document.getElementById('safetyProgressText');
+      const safetyStatusBadge = document.getElementById('safetyStatusBadge');
+
+      function getFilteredItems() {
+        const list = [];
+        safetySteps.forEach((step) => {
+          step.items.forEach((item) => {
+            if (currentSafetyFilter === 'all') list.push(item);
+            else if (currentSafetyFilter === 'home' && (item.tag === '가정' || item.tag === '공통')) list.push(item);
+            else if (currentSafetyFilter === 'field' && (item.tag === '현장' || item.tag === '공통')) list.push(item);
+          });
+        });
+        return list;
+      }
+
+      function updateSafetyProgress() {
+        const visibleItems = getFilteredItems();
+        const total = visibleItems.length;
+        const done = visibleItems.filter((it) => checkedState[it.id]).length;
+        const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+        safetyProgressBar.style.width = `${pct}%`;
+        safetyProgressText.textContent = `${done} / ${total} 항목 완료 (${pct}%)`;
+
+        if (done === 0) {
+          safetyStatusBadge.textContent = '상태: 미완료';
+          safetyStatusBadge.className = 'text-slate-700 dark:text-slate-200';
+          safetyProgressBar.className = 'h-full bg-blue-600 transition-all duration-300 rounded-full';
+        } else if (done < total) {
+          safetyStatusBadge.textContent = '상태: 일부 점검 완료';
+          safetyStatusBadge.className = 'text-amber-600 dark:text-amber-400';
+          safetyProgressBar.className = 'h-full bg-amber-500 transition-all duration-300 rounded-full';
+        } else {
+          safetyStatusBadge.textContent = '상태: 사전 검토 항목 모두 확인됨 ✓';
+          safetyStatusBadge.className = 'text-emerald-600 dark:text-emerald-400';
+          safetyProgressBar.className = 'h-full bg-emerald-500 transition-all duration-300 rounded-full';
+        }
+      }
+
+      function getTagBadgeClass(tag) {
+        if (tag === '현장') return 'bg-orange-100 text-orange-700 dark:bg-orange-950/60 dark:text-orange-300';
+        if (tag === '가정') return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300';
+        return 'bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300';
+      }
+
+      function renderSafetySteps() {
+        safetyStepsContainer.innerHTML = safetySteps.map((step, sIdx) => {
+          const filtered = step.items.filter((item) => {
+            if (currentSafetyFilter === 'all') return true;
+            if (currentSafetyFilter === 'home') return item.tag === '가정' || item.tag === '공통';
+            if (currentSafetyFilter === 'field') return item.tag === '현장' || item.tag === '공통';
+            return true;
+          });
+          if (filtered.length === 0) return '';
+
+          const doneCount = filtered.filter((it) => checkedState[it.id]).length;
+          return `
+            <details ${sIdx === 0 || sIdx === 1 ? 'open' : ''} class="print-break-inside-avoid rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden bg-slate-50/60 dark:bg-slate-800/40">
+              <summary class="px-4 py-3.5 cursor-pointer flex items-center justify-between gap-2 bg-slate-100/90 dark:bg-slate-800/90 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 transition-colors">
+                <div>
+                  <div class="text-sm font-bold text-slate-900 dark:text-slate-100">${step.title}</div>
+                  <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">${step.ref}</div>
+                </div>
+                <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-blue-600 dark:text-blue-400 shrink-0">${doneCount} / ${filtered.length}</span>
+              </summary>
+              <div class="p-3.5 space-y-2.5">
+                ${filtered.map((item) => `
+                  <label class="flex items-start gap-3 p-3 rounded-xl bg-white dark:bg-slate-900 border ${checkedState[item.id] ? 'border-emerald-400 dark:border-emerald-600' : 'border-slate-200 dark:border-slate-700'} cursor-pointer hover:border-blue-400 transition-colors">
+                    <input type="checkbox" data-safety-id="${item.id}" ${checkedState[item.id] ? 'checked' : ''}
+                      class="safety-checkbox mt-0.5 w-5 h-5 rounded accent-blue-600 shrink-0 cursor-pointer" />
+                    <div class="flex-1 min-w-0">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-xs sm:text-sm font-semibold ${checkedState[item.id] ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-900 dark:text-slate-100'}">${item.title}</span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${getTagBadgeClass(item.tag)}">${item.tag}</span>
+                      </div>
+                      <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">이유: ${item.reason}</p>
+                    </div>
+                  </label>
+                `).join('')}
+              </div>
+            </details>
+          `;
+        }).join('');
+
+        safetyStepsContainer.querySelectorAll('.safety-checkbox').forEach((cb) => {
+          cb.addEventListener('change', () => {
+            checkedState[cb.dataset.safetyId] = cb.checked;
+            renderSafetySteps();
+            updateSafetyProgress();
+          });
+        });
+
+        updateSafetyProgress();
+      }
+
+      document.querySelectorAll('.safety-filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentSafetyFilter = btn.dataset.filter;
+          document.querySelectorAll('.safety-filter-btn').forEach((b) => {
+            b.classList.remove('bg-blue-600', 'text-white', 'shadow-sm');
+            b.classList.add('text-slate-600', 'dark:text-slate-300');
+          });
+          btn.classList.add('bg-blue-600', 'text-white', 'shadow-sm');
+          btn.classList.remove('text-slate-600', 'dark:text-slate-300');
+          renderSafetySteps();
+        });
+      });
+
+      document.getElementById('copySafetyBtn').addEventListener('click', () => {
+        const visible = getFilteredItems();
+        const done = visible.filter((it) => checkedState[it.id]);
+        const undone = visible.filter((it) => !checkedState[it.id]);
+        const filterName = currentSafetyFilter === 'home' ? '가정용 필수' : currentSafetyFilter === 'field' ? '현장 작업용' : '전체';
+
+        let summary = `[VoltMate 단계별 안전성 검토 요약 - ${filterName}]\n`;
+        summary += `진행률: ${done.length} / ${visible.length} 완료\n`;
+        if (undone.length > 0) {
+          summary += `\n[미확인 항목]\n` + undone.map((it) => `- ${it.title} (${it.tag})`).join('\n');
+        } else {
+          summary += `\n모든 사전 검토 항목이 확인되었습니다.`;
+        }
+        summary += `\n\n※ 본 결과는 사전 참고용이며 실제 작업/시공은 전문가 확인이 필요합니다.`;
+        copyText(summary);
+      });
+
+      document.getElementById('printSafetyBtn').addEventListener('click', () => {
+        window.print();
+      });
+
+      document.getElementById('resetSafetyBtn').addEventListener('click', () => {
+        Object.keys(checkedState).forEach((k) => delete checkedState[k]);
+        renderSafetySteps();
+        showToast('안전 검토 체크 항목이 초기화되었습니다.');
+      });
+
+      // 초기 안전 검토 렌더링
+      renderSafetySteps();
+
+      // =========================================================
+      // 5. AI 제품·모델 검색 & 자동 판별/산정 (Gemini API) 로직
+      // =========================================================
+      const AI_HISTORY_KEY = 'voltmate_ai_history_v1';
+      let lastAiResult = null;
+      let lastAiQuery = '';
+
+      const aiSearchInput = document.getElementById('aiSearchInput');
+      const aiSearchBtn = document.getElementById('aiSearchBtn');
+      const aiLoadingBox = document.getElementById('aiLoadingBox');
+      const aiErrorBox = document.getElementById('aiErrorBox');
+      const aiErrorMsg = document.getElementById('aiErrorMsg');
+      const aiRetryBtn = document.getElementById('aiRetryBtn');
+      const aiResultContainer = document.getElementById('aiResultContainer');
+      const aiHistoryWrapper = document.getElementById('aiHistoryWrapper');
+      const aiHistoryList = document.getElementById('aiHistoryList');
+
+      function switchTab(target) {
+        const targetBtn = document.querySelector(`.tab-btn[data-tab="${target}"]`);
+        if (targetBtn) targetBtn.click();
+      }
+
+      function loadAiHistory() {
+        try {
+          const raw = sessionStorage.getItem(AI_HISTORY_KEY);
+          return raw ? JSON.parse(raw) : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveAiHistory(query) {
+        const clean = query.trim();
+        if (!clean) return;
+        let list = loadAiHistory().filter((q) => q !== clean);
+        list.unshift(clean);
+        list = list.slice(0, 5);
+        try {
+          sessionStorage.setItem(AI_HISTORY_KEY, JSON.stringify(list));
+        } catch (e) {
+          // sessionStorage 사용 불가 환경 무시
+        }
+        renderAiHistory();
+      }
+
+      function renderAiHistory() {
+        const list = loadAiHistory();
+        if (list.length === 0) {
+          aiHistoryWrapper.classList.add('hidden');
+          return;
+        }
+        aiHistoryWrapper.classList.remove('hidden');
+        aiHistoryList.innerHTML = list.map((q) => `
+          <button type="button" data-hist-query="${q.replace(/"/g, '&quot;')}"
+            class="ai-hist-chip px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors">
+            ${q}
+          </button>
+        `).join('');
+
+        aiHistoryList.querySelectorAll('.ai-hist-chip').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            aiSearchInput.value = btn.dataset.histQuery;
+            runAiLookup(btn.dataset.histQuery);
+          });
+        });
+      }
+
+      document.getElementById('clearAiHistoryBtn').addEventListener('click', () => {
+        try {
+          sessionStorage.removeItem(AI_HISTORY_KEY);
+        } catch (e) {}
+        renderAiHistory();
+        showToast('최근 검색 이력이 삭제되었습니다.');
+      });
+
+      function renderAiResult(data) {
+        lastAiResult = data;
+
+        const powerW = Number(data.powerW) || 0;
+        const voltageV = Number(data.voltageV) || 220;
+        const phase = Number(data.phase) === 3 ? 3 : 1;
+        const powerFactor = Number(data.powerFactor) > 0 && Number(data.powerFactor) <= 1 ? Number(data.powerFactor) : 0.85;
+        const currentA = Number(data.currentA) || (powerW > 0 ? powerW / ((phase === 3 ? Math.sqrt(3) : 1) * voltageV * powerFactor) : 0);
+        const dailyHours = Number(data.dailyHours) || 2;
+
+        document.getElementById('aiResCategory').textContent = data.category || '전기기기/부품';
+        document.getElementById('aiResConfidence').textContent = data.confidence || '추정치 (참고용)';
+        document.getElementById('aiResName').textContent = data.productName || lastAiQuery;
+
+        const mtBadge = document.getElementById('aiResMultitapBadge');
+        if (data.multitapAllowed === true) {
+          mtBadge.textContent = '✓ 일반 멀티탭 사용 가능(단독 권장)';
+          mtBadge.className = 'text-xs font-bold px-3 py-1 rounded-xl shrink-0 bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300';
+        } else {
+          mtBadge.textContent = '⚠ 멀티탭 주의 / 전용 콘센트 권장';
+          mtBadge.className = 'text-xs font-bold px-3 py-1 rounded-xl shrink-0 bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300';
+        }
+
+        document.getElementById('aiResWatt').textContent = `${fmt(powerW, 0)} W`;
+        document.getElementById('aiResKw').textContent = `${fmt(powerW / 1000, 2)} kW`;
+        document.getElementById('aiResVoltage').textContent = `${fmt(voltageV, 0)} V`;
+        document.getElementById('aiResPhase').textContent = phase === 3 ? '삼상 (3Φ)' : '단상 (1Φ)';
+        document.getElementById('aiResAmp').textContent = `${fmt(currentA, 2)} A`;
+        document.getElementById('aiResPF').textContent = `역률 ${powerFactor}`;
+        document.getElementById('aiResHours').textContent = `하루 약 ${dailyHours}시간`;
+
+        document.getElementById('aiResWireSQ').textContent = data.recommendedWireSQ || '2.5 SQ 이상 (참고)';
+        document.getElementById('aiResBreaker').textContent = data.recommendedBreaker || '20A 누전차단기(ELCB)';
+        document.getElementById('aiResGroundELCB').textContent = data.groundingAndELCB || '접지 및 누전차단기 권장';
+        document.getElementById('aiResTips').textContent = data.safetyTips || '실제 설치 전 제품 명판(정격 라벨)과 KEC 기준을 확인하세요.';
+
+        aiResultContainer.classList.remove('hidden');
+      }
+
+      async function fetchWithBackoff(url, options, retries = 3, delay = 1000) {
+        try {
+          const response = await fetch(url, options);
+          if (!response.ok && retries > 0 && (response.status === 429 || response.status >= 500)) {
+            await new Promise((r) => setTimeout(r, delay));
+            return fetchWithBackoff(url, options, retries - 1, delay * 2);
+          }
+          return response;
+        } catch (err) {
+          if (retries > 0) {
+            await new Promise((r) => setTimeout(r, delay));
+            return fetchWithBackoff(url, options, retries - 1, delay * 2);
+          }
+          throw err;
+        }
+      }
+
+      async function runAiLookup(rawQuery) {
+        const query = (rawQuery || '').trim();
+        if (!query) {
+          showToast('제품명, 모델명, 일련번호 또는 품명을 입력해 주세요.');
+          return;
+        }
+        lastAiQuery = query;
+        aiErrorBox.classList.add('hidden');
+        aiResultContainer.classList.add('hidden');
+        aiLoadingBox.classList.remove('hidden');
+        aiSearchBtn.disabled = true;
+
+        const apiUrl = '/api/gemini';
+
+        const systemPrompt = `당신은 대한민국의 전기 안전 및 KEC(한국전기설비규정) 전문가입니다.
+사용자가 입력한 제품명, 품명, 모델명, 일련번호 또는 전기 자재/차단기/전선 정보를 바탕으로
+한국(220V 단상 / 380V 삼상) 기준의 일반적인 전기 사양과 안전 권장 사항을 추정하여 JSON으로만 응답하세요.
+반드시 아래 JSON 스키마를 정확히 지키세요.`;
+
+        const payload = {
+          contents: [{
+            parts: [{
+              text: `다음 제품/품명/모델명/일련번호의 전기 사양과 KEC 안전 기준을 판별 및 산정해 주세요: "${query}"`
+            }]
+          }],
+          systemInstruction: {
+            parts: [{ text: systemPrompt }]
+          },
+          generationConfig: {
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: 'OBJECT',
+              properties: {
+                productName: { type: 'STRING' },
+                category: { type: 'STRING' },
+                confidence: { type: 'STRING' },
+                powerW: { type: 'NUMBER' },
+                voltageV: { type: 'NUMBER' },
+                phase: { type: 'NUMBER' },
+                powerFactor: { type: 'NUMBER' },
+                currentA: { type: 'NUMBER' },
+                dailyHours: { type: 'NUMBER' },
+                recommendedWireSQ: { type: 'STRING' },
+                recommendedBreaker: { type: 'STRING' },
+                multitapAllowed: { type: 'BOOLEAN' },
+                groundingAndELCB: { type: 'STRING' },
+                safetyTips: { type: 'STRING' }
+              },
+              required: [
+                'productName', 'category', 'confidence', 'powerW', 'voltageV',
+                'phase', 'powerFactor', 'currentA', 'dailyHours',
+                'recommendedWireSQ', 'recommendedBreaker', 'multitapAllowed',
+                'groundingAndELCB', 'safetyTips'
+              ]
+            }
+          }
+        };
+
+        try {
+          const response = await fetchWithBackoff(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+
+          const result = await response.json();
+          const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!text) {
+            throw new Error('EMPTY_RESPONSE');
+          }
+
+          const parsed = JSON.parse(text);
+          renderAiResult(parsed);
+          saveAiHistory(query);
+        } catch (err) {
+          aiErrorMsg.textContent = 'AI 분석 요청 중 오류가 발생했습니다. 네트워크 상태를 확인하거나 잠시 후 다시 시도해 주세요.';
+          aiErrorBox.classList.remove('hidden');
+        } finally {
+          aiLoadingBox.classList.add('hidden');
+          aiSearchBtn.disabled = false;
+        }
+      }
+
+      aiSearchBtn.addEventListener('click', () => runAiLookup(aiSearchInput.value));
+      aiSearchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          runAiLookup(aiSearchInput.value);
+        }
+      });
+      aiRetryBtn.addEventListener('click', () => runAiLookup(lastAiQuery || aiSearchInput.value));
+
+      document.querySelectorAll('.ai-example-chip').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const q = chip.dataset.aiQuery;
+          aiSearchInput.value = q;
+          runAiLookup(q);
+        });
+      });
+
+      // 원클릭 연동 1: 전력 계산기로 보내기
+      document.getElementById('aiSendToPowerBtn').addEventListener('click', () => {
+        if (!lastAiResult) return;
+        const phase = Number(lastAiResult.phase) === 3 ? 3 : 1;
+        const phaseBtn = document.querySelector(`.phase-btn[data-phase="${phase}"]`);
+        if (phaseBtn) phaseBtn.click();
+
+        unitP.value = 'W';
+        inputP.value = lastAiResult.powerW || '';
+        inputV.value = lastAiResult.voltageV || (phase === 3 ? 380 : 220);
+        inputPF.value = lastAiResult.powerFactor || 0.85;
+        inputI.value = '';
+        inputR.value = '';
+
+        switchTab('power');
+        document.getElementById('calcPowerBtn').click();
+        showToast('전력·전류 계산기로 값을 불러왔습니다.');
+      });
+
+      // 원클릭 연동 2: 전기요금 계산 목록에 추가
+      document.getElementById('aiSendToBillBtn').addEventListener('click', () => {
+        if (!lastAiResult) return;
+        const name = lastAiResult.productName || lastAiQuery || 'AI 검색 제품';
+        const watt = Number(lastAiResult.powerW) || 100;
+        const hours = Number(lastAiResult.dailyHours) || 2;
+        const days = 30;
+        const kwh = (watt * hours * days) / 1000;
+
+        billItems.push({ name, watt, hours, days, kwh });
+        renderBillSummary();
+        switchTab('bill');
+        showToast(`'${name}' 항목이 전기요금 목록에 추가되었습니다.`);
+      });
+
+      // 원클릭 연동 3: 전선·차단기 가이드로 보내기
+      document.getElementById('aiSendToWireBtn').addEventListener('click', () => {
+        if (!lastAiResult) return;
+        wireInputType.value = 'amp';
+        wireValueLabel.textContent = '전류 값 (A)';
+        wireValue.value = Number(lastAiResult.currentA || 0).toFixed(2);
+
+        switchTab('wire');
+        document.getElementById('calcWireBtn').click();
+        showToast('전선·차단기 가이드로 예상 전류를 불러왔습니다.');
+      });
+
+      // 초기 최근 검색 이력 렌더링
+      renderAiHistory();
+    })();
+  </script>
+</body>
+</html>
